@@ -182,6 +182,12 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         ),
                   ],
 
+                  // 栄養成分
+                  if (meal.nutrition != null) ...[
+                    const SizedBox(height: 24),
+                    _buildNutritionSection(meal.nutrition!),
+                  ],
+
                   // 余り食材 → 冷蔵庫（プレミアムのみ）
                   if (isPremium && meal.ingredients.isNotEmpty) ...[
                     const SizedBox(height: 32),
@@ -195,6 +201,67 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildNutritionSection(Nutrition nutrition) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle('栄養成分（1人前・推定値）'),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${nutrition.calories}',
+                style: const TextStyle(
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'kcal',
+                  style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(color: AppColors.divider),
+          const SizedBox(height: 8),
+          _nutritionRow('タンパク質', '${nutrition.protein.toStringAsFixed(1)} g'),
+          const SizedBox(height: 6),
+          _nutritionRow('糖質', '${nutrition.carbs.toStringAsFixed(1)} g'),
+          const SizedBox(height: 6),
+          _nutritionRow('脂質', '${nutrition.fat.toStringAsFixed(1)} g'),
+          const SizedBox(height: 6),
+          _nutritionRow('食物繊維', '${nutrition.fiber.toStringAsFixed(1)} g'),
+          const SizedBox(height: 6),
+          _nutritionRow('食塩相当量', '${(nutrition.sodium / 1000).toStringAsFixed(1)} g'),
+        ],
+      ),
+    );
+  }
+
+  Widget _nutritionRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+        Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+      ],
     );
   }
 

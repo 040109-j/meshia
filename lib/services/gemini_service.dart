@@ -99,6 +99,17 @@ $mealSlotInstruction
 
 食材の価格はスーパーで実際に購入する際の1パック・1袋単位の価格にしてください（例：砂糖1kg袋＝200円、鶏むね肉1パック＝300円、卵10個＝200円、醤油1本＝200円）。使用量ではなく購入単位の価格です。
 
+【最重要: 分量の完全記載】以下のルールを絶対に守ること。違反は不可:
+1. steps（手順）の各行には、その手順で使う全ての食材・調味料の具体的な分量を必ず記載すること
+   - 調味料は必ず「大さじ1」「小さじ1/2」「100ml」「50g」「ひとつまみ(約0.5g)」など定量表記にすること
+   - 「適量」「少々」「お好みで」の表記は禁止。必ず数字で表現すること
+   - 悪い例: 「醤油を加える」「塩コショウで味を整える」
+   - 良い例: 「醤油 大さじ1(15ml)を加える」「塩 小さじ1/4、こしょう 少量(約0.3g)を振る」
+2. 手順だけを読めば、他に何も見なくても料理が完成するレベルの詳細さにすること
+   - 火加減(弱火/中火/強火)、加熱時間(○分)、具材の切り方(千切り/みじん切り/1cm角 等)も必ず記載
+3. ingredients の各食材には、その料理1回分で使う量を amount フィールドに記載すること
+   - 例: 「鶏むね肉 200g」「キャベツ 1/4個(約250g)」「卵 2個」
+
 以下のJSON形式のみで回答してください（説明文不要）:
 [
   {
@@ -108,14 +119,18 @@ $mealSlotInstruction
     "cost": 費用(整数),
     "summary": "一言で魅力を説明",
     "ingredients": [
-      {"name": "食材名", "price": スーパーで購入する際の1パック・1袋単位の価格(整数)},
-      {"name": "食材名", "price": スーパーで購入する際の1パック・1袋単位の価格(整数)}
+      {"name": "食材名", "amount": "この料理1回分の使用量(例: 200g, 1/2本, 大さじ2)", "price": スーパーで購入する際の1パック・1袋単位の価格(整数)},
+      {"name": "食材名", "amount": "この料理1回分の使用量", "price": スーパーで購入する際の1パック・1袋単位の価格(整数)}
     ],
-    "steps": ["手順1", "手順2"],
+    "steps": [
+      "手順1(必ず分量・火加減・時間を含む具体的な指示)",
+      "手順2(必ず分量・火加減・時間を含む具体的な指示)"
+    ],
     "time": "調理時間",
     "day": 0,
     "shared_ingredients_note": "",
-    "meal_slot": "朝食 or 昼食 or 夕食 or 空文字"
+    "meal_slot": "朝食 or 昼食 or 夕食 or 空文字",
+    "nutrition": {"calories": 500, "protein": 25.3, "carbs": 45.1, "fat": 18.2, "fiber": 3.0, "sodium": 800}
   },
   {
     "name": "店のジャンル・料理名",
@@ -129,9 +144,12 @@ $mealSlotInstruction
     "restaurant_type": "ジャンル（ラーメン・定食など）",
     "day": 0,
     "shared_ingredients_note": "",
-    "meal_slot": "朝食 or 昼食 or 夕食 or 空文字"
+    "meal_slot": "朝食 or 昼食 or 夕食 or 空文字",
+    "nutrition": null
   }
 ]
+
+nutritionは自炊の場合のみ1人前の推定値を記載してください。外食はnullにしてください。
 ''';
 
     final content = [Content.text(prompt)];
@@ -164,6 +182,7 @@ $mealSlotInstruction
           day: meal.day,
           sharedIngredientsNote: meal.sharedIngredientsNote,
           mealSlot: meal.mealSlot,
+          nutrition: meal.nutrition,
         ));
       } else {
         result.add(meal);
@@ -224,10 +243,18 @@ ${avoidText.isNotEmpty ? '$avoidText\n' : ''}${cookTimeText.isNotEmpty ? '$cookT
 
 食材の価格はスーパーで購入する際の1パック・1袋単位の価格にしてください。
 
+【最重要: 分量の完全記載】以下のルールを絶対に守ること:
+1. steps（手順）の各行には、その手順で使う全ての食材・調味料の具体的な分量を必ず記載すること
+   - 調味料は必ず定量表記(大さじ1、小さじ1/2、100ml、50g 等)。「適量」「少々」は禁止
+   - 火加減・加熱時間・切り方も必ず記載
+   - 例: 「フライパンに油 大さじ1を熱し、中火で鶏むね肉200gを両面3分ずつ焼く」
+2. ingredients_used には食材名だけでなく、その料理1回分の使用量を含めること
+   - 例: "鶏むね肉 150g", "キャベツ 1/4個", "醤油 大さじ1"
+
 以下のJSON形式のみで回答してください（説明文不要）:
 {
   "shopping_list": [
-    {"name": "食材名", "price": 購入価格(整数), "unit": "単位（例:200g・1袋）", "used_in_days": [1, 2]}
+    {"name": "食材名", "price": 購入価格(整数), "unit": "購入単位（例:200g・1袋）", "used_in_days": [1, 2]}
   ],
   "total_shopping_cost": 食材合計(整数),
   "meals": [
@@ -236,13 +263,19 @@ ${avoidText.isNotEmpty ? '$avoidText\n' : ''}${cookTimeText.isNotEmpty ? '$cookT
       "name": "料理名",
       "type": "自炊",
       "summary": "一言で魅力を説明",
-      "ingredients_used": ["鶏むね肉", "キャベツ"],
-      "steps": ["手順1", "手順2"],
+      "ingredients_used": ["鶏むね肉 150g", "キャベツ 1/4個", "醤油 大さじ1"],
+      "steps": [
+        "手順1(必ず分量・火加減・時間を含む具体的な指示)",
+        "手順2(必ず分量・火加減・時間を含む具体的な指示)"
+      ],
       "time": "調理時間",
-      "shared_ingredients_note": "鶏むね肉はDay2でも使用"
+      "shared_ingredients_note": "鶏むね肉はDay2でも使用",
+      "nutrition": {"calories": 500, "protein": 25.3, "carbs": 45.1, "fat": 18.2, "fiber": 3.0, "sodium": 800}
     }
   ]
 }
+
+nutritionは1人前の推定値を記載してください。外食の場合は null にしてください。
 ''';
 
     final content = [Content.text(prompt)];

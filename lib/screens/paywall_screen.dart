@@ -17,11 +17,28 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Future<void> _purchase() async {
     setState(() => _loading = true);
     try {
-      final success = _isAnnual
+      final result = _isAnnual
           ? await SubscriptionService().purchaseAnnual()
           : await SubscriptionService().purchaseMonthly();
-      if (success && mounted) {
-        Navigator.pop(context, true);
+      if (mounted) {
+        if (result == null) {
+          // 商品情報を取得できなかった（App Store未接続 or 商品未登録）
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('App Storeに接続できませんでした。インターネット接続を確認してください。'),
+              duration: Duration(seconds: 4),
+            ),
+          );
+          return;
+        }
+        // result が false でも isPremium が true なら購入は成立している
+        if (result || SubscriptionService().isPremium) {
+          Navigator.pop(context, true);
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('購入に失敗しました。もう一度お試しください。')),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -65,7 +82,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
               padding: const EdgeInsets.fromLTRB(24, 60, 24, 32),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFFFF7A50), AppColors.primary],
+                  colors: AppColors.primaryGradient,
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -230,7 +247,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                               ),
                             )
                           : Text(
-                              _isAnnual ? '14日間無料で試す（年額 ¥2,800）' : '14日間無料で試す（月額 ¥380）',
+                              _isAnnual ? '14日間無料で試す' : '14日間無料で試す',
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
@@ -252,8 +269,23 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
                   const SizedBox(height: 8),
 
+                  // 無料トライアル後の請求額を明示（Apple ガイドライン 3.1.2(c) 準拠）
+                  Text(
+                    _isAnnual
+                        ? '14日間の無料トライアル終了後、¥2,800/年が自動請求されます。'
+                        : '14日間の無料トライアル終了後、¥380/月が自動請求されます。',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 8),
+
                   const Text(
-                    '購入はApp Storeアカウントに請求されます。\n無料期間終了後は自動更新されます。いつでもキャンセル可能です。',
+                    '購入はApp Storeアカウントに請求されます。\n自動更新はいつでもキャンセル可能です。',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11,

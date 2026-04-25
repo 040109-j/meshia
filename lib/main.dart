@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'theme/app_colors.dart';
+export 'theme/app_colors.dart'; // 既存画面の `import '../main.dart';` で AppColors を取得できるよう再エクスポート
 import 'screens/input_screen.dart';
 import 'screens/liked_screen.dart';
 import 'screens/fridge_screen.dart';
@@ -20,6 +23,8 @@ void main() async {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
+  // ATT許可リクエストは UI 表示後に行う（MainShell.initState 内）
+  // Apple ガイドライン: ウィンドウが表示されてから requestTrackingAuthorization() を呼ぶこと
   await MobileAds.instance.initialize();
   await SubscriptionService().initialize();
   await IngredientPriceService().initializeDefaults();
@@ -33,7 +38,7 @@ class KondateApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '献立提案アプリ',
+      title: 'Meshia',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -71,21 +76,6 @@ class KondateApp extends StatelessWidget {
   }
 }
 
-class AppColors {
-  static const primary        = Color(0xFFFF4D2D);
-  static const primaryLight   = Color(0xFFFFEDE8);
-  static const accent         = Color(0xFFFFD23F);
-  static const secondary      = Color(0xFF6C63FF);
-  static const secondaryLight = Color(0xFFEEEDFF);
-  static const background     = Color(0xFFFFF8F0);
-  static const surface        = Color(0xFFFFFFFF);
-  static const textPrimary    = Color(0xFF1A1A1A);
-  static const textSecondary  = Color(0xFF6B6B6B);
-  static const divider        = Color(0xFFEEEEEE);
-  static const success        = Color(0xFF22C55E);
-  static const danger         = Color(0xFFFF3B30);
-}
-
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -99,7 +89,15 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // ATT許可リクエスト: UI表示後に実行（Apple ガイドライン準拠）
+      // main() で呼ぶとウィンドウ未表示でシステムが無視するため、ここで実行する
+      final trackingStatus = await AppTrackingTransparency.trackingAuthorizationStatus;
+      if (trackingStatus == TrackingStatus.notDetermined) {
+        await AppTrackingTransparency.requestTrackingAuthorization();
+      }
+
+      if (!mounted) return;
       if (!UserProfileService().isOnboardingDone) {
         Navigator.push(
           context,

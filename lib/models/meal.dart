@@ -1,3 +1,39 @@
+class Nutrition {
+  final int calories;   // kcal
+  final double protein; // g タンパク質
+  final double carbs;   // g 糖質
+  final double fat;     // g 脂質
+  final double fiber;   // g 食物繊維
+  final int sodium;     // mg 食塩相当量（mg）
+
+  Nutrition({
+    required this.calories,
+    this.protein = 0,
+    this.carbs = 0,
+    this.fat = 0,
+    this.fiber = 0,
+    this.sodium = 0,
+  });
+
+  factory Nutrition.fromJson(Map<String, dynamic> json) => Nutrition(
+    calories: (json['calories'] ?? 0).toInt(),
+    protein: (json['protein'] ?? 0).toDouble(),
+    carbs: (json['carbs'] ?? 0).toDouble(),
+    fat: (json['fat'] ?? 0).toDouble(),
+    fiber: (json['fiber'] ?? 0).toDouble(),
+    sodium: (json['sodium'] ?? 0).toInt(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'calories': calories,
+    'protein': protein,
+    'carbs': carbs,
+    'fat': fat,
+    'fiber': fiber,
+    'sodium': sodium,
+  };
+}
+
 class Ingredient {
   final String name;
   final int price;
@@ -35,6 +71,7 @@ class Meal {
   final int day;
   final String sharedIngredientsNote;
   final String mealSlot; // "朝食" | "昼食" | "夕食" | ""
+  final Nutrition? nutrition;
 
   Meal({
     required this.name,
@@ -49,6 +86,7 @@ class Meal {
     this.day = 0,
     this.sharedIngredientsNote = '',
     this.mealSlot = '',
+    this.nutrition,
   });
 
   List<String> get ingredients => ingredientDetails.map((i) => i.name).toList();
@@ -80,6 +118,9 @@ class Meal {
       day: (json['day'] ?? 0).toInt(),
       sharedIngredientsNote: json['shared_ingredients_note'] ?? '',
       mealSlot: json['meal_slot'] ?? '',
+      nutrition: json['nutrition'] != null
+          ? Nutrition.fromJson(json['nutrition'])
+          : null,
     );
   }
 
@@ -104,6 +145,9 @@ class Meal {
       cookTime: json['time'] ?? '',
       day: (json['day'] ?? 0).toInt(),
       sharedIngredientsNote: json['shared_ingredients_note'] ?? '',
+      nutrition: json['nutrition'] != null
+          ? Nutrition.fromJson(json['nutrition'])
+          : null,
     );
   }
 
@@ -117,5 +161,6 @@ class Meal {
     'day': day,
     'shared_ingredients_note': sharedIngredientsNote,
     'ingredients_used': ingredientDetails.map((i) => i.name).toList(),
+    if (nutrition != null) 'nutrition': nutrition!.toJson(),
   };
 }

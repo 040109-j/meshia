@@ -15,7 +15,7 @@ class SubscriptionService {
 
   // 購入中の商品ID と Completer（_onPurchaseUpdated から解決する）
   String? _pendingProductId;
-  Completer<bool>? _purchaseCompleter;
+  Completer<bool?>? _purchaseCompleter;
 
   // 購入復元の Completer
   Completer<bool>? _restoreCompleter;
@@ -91,16 +91,16 @@ class SubscriptionService {
     return response.productDetails.first;
   }
 
-  Future<bool> purchaseMonthly() => _purchaseProduct(premiumMonthlyProductId);
+  Future<bool?> purchaseMonthly() => _purchaseProduct(premiumMonthlyProductId);
 
-  Future<bool> purchaseAnnual() => _purchaseProduct(premiumAnnualProductId);
+  Future<bool?> purchaseAnnual() => _purchaseProduct(premiumAnnualProductId);
 
-  Future<bool> _purchaseProduct(String productId) async {
+  Future<bool?> _purchaseProduct(String productId) async {
     final product = await _queryProduct(productId);
-    if (product == null) return false;
+    if (product == null) return null; // 商品取得失敗（未登録 or オフライン）
 
     _pendingProductId = productId;
-    _purchaseCompleter = Completer<bool>();
+    _purchaseCompleter = Completer<bool?>();
 
     try {
       final param = PurchaseParam(productDetails: product);

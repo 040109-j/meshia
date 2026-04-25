@@ -13,6 +13,7 @@ import '../services/subscription_service.dart';
 import 'recipe_detail_screen.dart';
 import 'liked_screen.dart';
 import 'paywall_screen.dart';
+import '../widgets/nutrition_chip.dart';
 
 class SwipeScreen extends StatefulWidget {
   final int budget;
@@ -66,25 +67,6 @@ class _SwipeScreenState extends State<SwipeScreen> {
       if (mounted) setState(() => _initialLikedCount = saved.length);
     }
 
-    // 無料ユーザーの利用回数チェック
-    if (!SubscriptionService().isPremium) {
-      final canUse = await UsageService().canUseToday();
-      if (!canUse && mounted) {
-        final upgraded = await Navigator.push<bool>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const PaywallScreen(
-              reason: '本日の無料利用回数（3回）に達しました。\nプレミアムで無制限に提案を受けられます。',
-            ),
-          ),
-        );
-        if (!mounted) return;
-        if (upgraded != true) {
-          Navigator.pop(context);
-          return;
-        }
-      }
-    }
     if (widget.includeEatingOut) {
       _nearbyArea = await _fetchNearbyArea();
     }
@@ -339,8 +321,8 @@ class _SwipeScreenState extends State<SwipeScreen> {
       gradientColors = [const Color(0xFF9B8FFF), AppColors.secondary];
     } else {
       gradientColors = isJapanese
-          ? [const Color(0xFFFF7A50), AppColors.primary]
-          : [const Color(0xFF9B8FFF), AppColors.secondary];
+          ? AppColors.primaryGradient
+          : AppColors.secondaryGradient;
     }
     final cardColor = gradientColors.last;
 
@@ -406,20 +388,31 @@ class _SwipeScreenState extends State<SwipeScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '¥${meal.cost}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '¥${meal.cost}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (meal.nutrition != null) ...[
+                        const SizedBox(width: 8),
+                        NutritionChip(
+                          nutrition: meal.nutrition!,
+                          onDark: true,
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),

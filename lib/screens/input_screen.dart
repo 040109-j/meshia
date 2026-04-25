@@ -46,7 +46,6 @@ class _InputScreenState extends State<InputScreen> {
     {'label': 'なんでもOK', 'emoji': '✨'},
   ];
 
-  final List<String> _genders = ['男性', '女性', '未回答'];
   final List<Map<String, String>> _mealTypes = [
     {'label': '夜飯のみ', 'emoji': '🌙'},
     {'label': '昼食のみ', 'emoji': '☀️'},
@@ -317,94 +316,6 @@ class _InputScreenState extends State<InputScreen> {
                       ),
                     ],
                   ),
-                ),
-
-                const SizedBox(height: 12),
-
-                // 性別・人数（横並び）
-                Row(
-                  children: [
-                    Expanded(
-                      child: _card(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _sectionLabel('性別'),
-                            const SizedBox(height: 12),
-                            Column(
-                              children: _genders.map((g) {
-                                final selected = _gender == g;
-                                return GestureDetector(
-                                  onTap: () => setState(() => _gender = g),
-                                  child: Container(
-                                    width: double.infinity,
-                                    margin: const EdgeInsets.only(bottom: 6),
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: selected ? AppColors.primaryLight : AppColors.background,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        g,
-                                        style: TextStyle(
-                                          color: selected ? AppColors.primary : AppColors.textSecondary,
-                                          fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _card(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _sectionLabel('何人暮らし'),
-                            const SizedBox(height: 12),
-                            GridView.count(
-                              crossAxisCount: 2,
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisSpacing: 6,
-                              mainAxisSpacing: 6,
-                              childAspectRatio: 1.6,
-                              children: [1, 2, 3, 4].map((n) {
-                                final selected = _people == n;
-                                return GestureDetector(
-                                  onTap: () => setState(() => _people = n),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: selected ? AppColors.primaryLight : AppColors.background,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        '$n人',
-                                        style: TextStyle(
-                                          color: selected ? AppColors.primary : AppColors.textSecondary,
-                                          fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
 
                 const SizedBox(height: 12),
@@ -1002,6 +913,24 @@ class _InputScreenState extends State<InputScreen> {
     if (_useFridge) await _refreshFridgeItems();
 
     if (_mode == 'swipe') {
+      // 無料ユーザーの通常利用回数チェック
+      if (!SubscriptionService().isPremium) {
+        final canUse = await UsageService().canUseToday();
+        if (!canUse) {
+          if (!mounted) return;
+          final upgraded = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const PaywallScreen(
+                reason: '本日の無料利用回数（3回）に達しました。\nプレミアムで無制限に提案を受けられます。',
+              ),
+            ),
+          );
+          if (!mounted) return;
+          if (upgraded != true) return;
+        }
+      }
+
       if (_keyword.isNotEmpty && !SubscriptionService().isPremium) {
         final canUse = await UsageService().canUseKeywordToday();
         if (!canUse) {

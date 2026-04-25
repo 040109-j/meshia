@@ -7,6 +7,7 @@ import '../services/gemini_service.dart';
 import '../widgets/text_input_dialog.dart';
 import 'shopping_list_screen.dart';
 import 'recipe_detail_screen.dart';
+import '../widgets/nutrition_chip.dart';
 
 class PlanResultScreen extends StatefulWidget {
   final int budget;
@@ -397,6 +398,13 @@ class _PlanResultScreenState extends State<PlanResultScreen> {
             Text(
               meal.summary,
               style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+          ],
+          if (meal.nutrition != null) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: NutritionChip(nutrition: meal.nutrition!),
             ),
           ],
           if (meal.sharedIngredientsNote.isNotEmpty) ...[
